@@ -12,7 +12,7 @@ import {
   getDestinatariosCliente,
   getPerfilActual,
 } from "@/lib/data";
-import { ESTADOS } from "@/lib/mock-data";
+import { EVENTOS, claveAdjuntoEvento, claveAvisoEvento } from "@/lib/eventos";
 import { formatFecha } from "@/lib/utils";
 
 function initials(name: string) {
@@ -84,12 +84,12 @@ export default async function PortalPerfilPage() {
 
         <Card className="border-border/60">
           <CardHeader>
-            <CardTitle className="text-base">Avisos por cambio de etapa</CardTitle>
+            <CardTitle className="text-base">Avisos de tus operaciones</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             {destinatarios.length === 0 ? (
               <p className="text-muted-foreground">
-                Los avisos de cada cambio de etapa se envían a tu mail de contacto
+                Los avisos de tus operaciones (apertura, fechas, anticipos, oficialización, entrega y facturación) se envían a tu mail de contacto
                 {cliente.email_contacto ? (
                   <span className="font-medium text-foreground"> ({cliente.email_contacto})</span>
                 ) : null}
@@ -100,7 +100,7 @@ export default async function PortalPerfilPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-muted/40 text-left">
-                      <th className="px-3 py-2 font-medium">Etapa</th>
+                      <th className="px-3 py-2 font-medium">Aviso</th>
                       {destinatarios.map((d) => (
                         <th key={d.id} className="px-3 py-2 font-medium">
                           <span className="block">{d.email}</span>
@@ -114,17 +114,18 @@ export default async function PortalPerfilPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {Object.entries(ESTADOS).map(([estado, { label, className }]) => (
-                      <tr key={estado} className="border-t border-border/60">
-                        <td className="px-3 py-2">
-                          <Badge variant="outline" className={className}>
-                            {label}
-                          </Badge>
-                        </td>
+                    {EVENTOS.map((evento) => (
+                      <tr key={evento.key} className="border-t border-border/60">
+                        <td className="px-3 py-2 font-medium">{evento.label}</td>
                         {destinatarios.map((d) => (
                           <td key={d.id} className="px-3 py-2">
-                            {activas.has(`${estado}|${d.id}`) ? (
-                              <Check className="h-4 w-4 text-emerald-500" aria-label="Recibe el aviso" />
+                            {activas.has(`${claveAvisoEvento(evento.key)}|${d.id}`) ? (
+                              <span className="inline-flex items-center gap-2">
+                                <Check className="h-4 w-4 text-emerald-500" aria-label="Recibe el aviso" />
+                                {activas.has(`${claveAdjuntoEvento(evento.key)}|${d.id}`) ? (
+                                  <span className="text-xs text-muted-foreground">con documentos</span>
+                                ) : null}
+                              </span>
                             ) : (
                               <span className="text-muted-foreground/50" aria-label="No recibe el aviso">
                                 —

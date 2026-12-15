@@ -14,12 +14,12 @@ import { createClient } from "@/lib/supabase/client";
 export function LoginForm({ pedirCodigo = false }: { pedirCodigo?: boolean }) {
   const [loading, setLoading] = useState(false);
   const [pasoCodigo, setPasoCodigo] = useState(pedirCodigo);
+  const [codigo, setCodigo] = useState("");
   const router = useRouter();
 
   async function verificarCodigo(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
-    const codigo = String(new FormData(event.currentTarget).get("codigo")).trim();
 
     const supabase = createClient();
     const { data: factores } = await supabase.auth.mfa.listFactors();
@@ -87,19 +87,24 @@ export function LoginForm({ pedirCodigo = false }: { pedirCodigo?: boolean }) {
         <CardContent>
           <form className="space-y-4" onSubmit={verificarCodigo}>
             <div className="space-y-2">
-              <Label htmlFor="codigo">Código</Label>
+              <Label htmlFor="codigo-verificacion">Código</Label>
               <div className="relative">
                 <ShieldCheck className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  id="codigo"
-                  name="codigo"
+                  id="codigo-verificacion"
+                  name="codigo-verificacion"
+                  type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
+                  data-lpignore="true"
+                  data-1p-ignore
                   maxLength={6}
                   pattern="[0-9]{6}"
                   placeholder="000000"
                   required
                   autoFocus
+                  value={codigo}
+                  onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))}
                   className="pl-9 tracking-widest"
                 />
               </div>

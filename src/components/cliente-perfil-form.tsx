@@ -52,7 +52,7 @@ export function ClientePerfilForm({ cliente }: { cliente: Cliente }) {
           </Label>
           <Input id="email_contacto" name="email_contacto" defaultValue={cliente.email_contacto ?? ""} />
           <p className="text-xs text-muted-foreground">
-            A esta dirección se envían los avisos automáticos de cambio de estado.
+            A esta dirección se envían los avisos de la carpeta, salvo que cargues casillas propias en la pestaña Avisos.
           </p>
         </div>
         <div className="space-y-2">

@@ -171,7 +171,7 @@ export default async function ClienteDetailPage({
           <TabsContent value="avisos">
             <Card className="border-border/60">
               <CardHeader>
-                <CardTitle className="text-base">Avisos por cambio de etapa</CardTitle>
+                <CardTitle className="text-base">Avisos de la carpeta</CardTitle>
               </CardHeader>
               <CardContent>
                 <AlertasCliente
