@@ -174,9 +174,9 @@ export default function ManualPage() {
               </Punto>
 
               <Punto titulo="Cambiar el estado">
-                El selector de estado (arriba a la derecha del detalle) dispara automáticamente un
-                email al cliente avisándole del cambio, y queda registrado en el historial de esa
-                operación.
+                El selector de estado (arriba a la derecha del detalle) sirve para el seguimiento
+                interno y queda registrado en el historial de la operación. No envía mails: los
+                avisos al cliente salen por evento (ver Configuración y emails).
               </Punto>
 
               <Punto titulo="Detalle de una operación">
@@ -243,12 +243,10 @@ export default function ManualPage() {
               </Punto>
               <Punto titulo="Avisos del cliente (pestaña Avisos)">
                 Cada cliente puede tener varias casillas de mail (por ejemplo administración y
-                logística), cada una con un rol opcional. En la grilla elegís, etapa por etapa, a
-                qué casillas se envía el aviso: cada aviso llega solo a las casillas tildadas. Si
-                una etapa no tiene ninguna tildada, el cliente no recibe aviso al llegar a ella.
-                Mientras un cliente no tenga casillas cargadas, todo sigue yendo a su mail de
-                contacto. La primera casilla que agregás arranca con todas las etapas tildadas,
-                para no cortar los avisos que ya salían.
+                logística), cada una con un rol opcional. En la grilla elegís, evento por evento,
+                qué casillas reciben el aviso y a cuáles se les suman además los documentos
+                (&ldquo;Adjunto&rdquo;). Mientras un cliente no tenga casillas cargadas, todo va a su
+                mail de contacto. La primera casilla que agregás arranca con todo tildado.
               </Punto>
             </Seccion>
 
@@ -270,52 +268,43 @@ export default function ManualPage() {
             </Seccion>
 
             <Seccion id="configuracion" icono={Settings} titulo="Configuración y emails">
-              <Punto titulo="Avisos por email">
-                Cada uno de los 6 estados de una operación tiene su propia plantilla de mail.
-                Elegís el estado en el desplegable y editás asunto y cuerpo.
-              </Punto>
-              <Punto titulo="Documentos que acompañan cada aviso">
-                Debajo de las plantillas hay una grilla con cada tipo de archivo y cada etapa.
-                Lo que tildes ahí viaja en el mail: al cambiar una operación de etapa, el aviso
-                lista los archivos de esa operación cuyo tipo esté tildado para esa etapa, con
-                un botón que lleva al portal, donde el cliente los descarga con su usuario y no
-                vencen. Con la variable{" "}
-                <span className="font-mono text-xs">{"{{archivos}}"}</span> elegís dónde
-                aparecen dentro del mail; si no la usás, quedan al final. Sin nada tildado, el
-                aviso sale sin documentos.
-              </Punto>
               <Punto titulo="Avisos por evento de la carpeta">
-                Además de los avisos por estado, el sistema envía un mail cuando se carga o cambia
-                un dato puntual de la carpeta. Hay seis eventos: apertura de carpeta (una sola
-                vez, al crearla), cambio de fecha de arribo o de salida (cada vez que cambia),
-                anticipos (al tener cargados el anticipo de gastos y el importe SIM, y ante
-                cambios en ellos), oficialización (al cargar el N° de oficialización o de permiso
-                de embarque), fecha de entrega (solo importación) y cierre y factura (al cargar
-                o cambiar las facturas de Exelsia). Los datos que faltan figuran como
-                &ldquo;Pendiente&rdquo;. La carga masiva desde Excel no envía avisos.
+                El sistema envía un mail al cliente cuando se carga o cambia un dato puntual de la
+                carpeta. Hay seis eventos: apertura de carpeta (una sola vez, al crearla), cambio
+                de fecha de arribo o de salida (cada vez que cambia), anticipos (al tener cargados
+                el anticipo de gastos y el importe SIM, y ante cambios en ellos), oficialización
+                (al cargar la Oficialización Aduana), fecha de entrega (solo importación) y cierre
+                y factura (al cargar o cambiar las facturas de Exelsia; si ya se había avisado,
+                informa solo lo modificado). Los datos que faltan figuran como
+                &ldquo;Pendiente&rdquo;. Los textos son fijos y siguen el documento de etapas de
+                Exelsia. La carga masiva desde Excel no envía avisos.
               </Punto>
               <Punto titulo="Quién recibe cada evento y qué adjunta">
                 En el perfil de cada cliente, cada casilla tiene dos tildes por evento: &ldquo;Aviso&rdquo;
                 (recibe el mail) y &ldquo;Adjunto&rdquo; (el mail suma los documentos de la carpeta,
-                con un botón que lleva al portal). Los documentos se toman según la categoría del
-                archivo: Carátula (apertura), Presupuesto (anticipos), despacho o permiso de
-                embarque (oficialización) y Factura Exelsia y Legajo (cierre y factura).
+                con un botón que lleva al portal, donde se descargan sin vencimiento). Los
+                documentos se toman según el tipo de archivo: Apertura de carpeta, Presupuesto,
+                Oficialización (despacho o permiso de embarque), y para el cierre: Cierre de
+                carpeta, Facturas Exelsia y Comprobantes. El tipo &ldquo;Otros&rdquo; nunca se envía por
+                mail: sirve para guardar archivos escaneados.
               </Punto>
               <Punto titulo="Importación y exportación">
                 Al crear una operación se elige si es de importación o de exportación, y el
                 formulario muestra los datos de cada tipo. La fecha de entrega y el aviso de
-                entrega existen solo en importación. Desde la ficha de la operación, el botón
-                &ldquo;Tapa de carpeta&rdquo; imprime la tapa con las intervenciones una debajo de la
-                otra (se cargan separadas por &ldquo;/&rdquo;).
+                entrega existen solo en importación. El N° de carpeta lo asigna el sistema, con
+                numeración correlativa e independiente para cada tipo (I1, I2… y E1, E2…).
+                Desde la ficha, el botón &ldquo;Tapa de carpeta&rdquo; imprime la tapa con las
+                intervenciones una debajo de la otra (se cargan separadas por &ldquo;/&rdquo;).
               </Punto>
-              <Punto titulo="Editor Visual o HTML">
-                Podés escribir con el editor visual (como un Word simple: negrita, cursiva,
-                subrayado, links) o pasar a modo HTML si necesitás más control. Las variables
-                disponibles (
-                <span className="font-mono text-xs">{"{{cliente}}"}</span>,{" "}
-                <span className="font-mono text-xs">{"{{orden}}"}</span>,{" "}
-                <span className="font-mono text-xs">{"{{estado}}"}</span>, etc.) se insertan con
-                un clic en el lugar donde esté el cursor.
+              <Punto titulo="Cliente y proveedor por código o por nombre">
+                En el formulario, cliente y proveedor tienen dos casillas con desplegable: una para
+                el código y otra para el nombre. Podés escribir el código o parte del nombre; al
+                elegir una se completa la otra. Con el código 0 o 1 no se busca nada, y si el
+                proveedor no está en la lista se crea al guardar.
+              </Punto>
+              <Punto titulo="Verificación en dos pasos">
+                Cada persona puede activarla en esta pantalla, con una app de autenticación en el
+                celular. Si la activás, el ingreso pide además el código de 6 dígitos.
               </Punto>
               <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/30 p-3">
                 <Mail className="h-4 w-4 shrink-0 text-primary" />

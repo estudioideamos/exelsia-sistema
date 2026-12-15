@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactElement } from "react";
+import { useId, useState, useTransition, type ReactElement } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -173,8 +173,9 @@ function ImporteInput({
   );
 }
 
-// Selector que además se puede completar escribiendo el código. Los códigos 0 y 1 no
-// buscan nada: sirven para dejar el dato en blanco y elegirlo a mano.
+// Código y nombre son dos casillas con desplegable y búsqueda: se puede escribir el
+// código o parte del nombre, y al elegir una se completa la otra. Con el código 0 o 1 no
+// se busca nada y, si el nombre no está en la lista, se carga a mano (solo proveedores).
 function SelectConCodigo({
   name,
   label,
@@ -182,6 +183,7 @@ function SelectConCodigo({
   options,
   value,
   onChange,
+  permiteManual = false,
 }: {
   name: string;
   label: string;
@@ -189,48 +191,95 @@ function SelectConCodigo({
   options: Opcion[];
   value: string;
   onChange: (id: string) => void;
+  permiteManual?: boolean;
 }) {
-  const [codigo, setCodigo] = useState(options.find((o) => o.id === value)?.cod ?? "");
+  const seleccionada = options.find((o) => o.id === value);
+  const [codigo, setCodigo] = useState(seleccionada?.cod ?? "");
+  const [nombre, setNombre] = useState(seleccionada?.nombre ?? "");
+  const idBase = useId();
+
+  function elegir(o: Opcion | undefined) {
+    onChange(o?.id ?? "");
+    if (o) {
+      setCodigo(o.cod ?? "");
+      setNombre(o.nombre);
+    }
+  }
 
   function escribirCodigo(texto: string) {
     setCodigo(texto);
     const buscado = texto.trim().toLowerCase();
-    if (!buscado || buscado === "0" || buscado === "1") return;
-    const encontrado = options.find((o) => (o.cod ?? "").trim().toLowerCase() === buscado);
-    if (encontrado) onChange(encontrado.id);
+    if (!buscado) {
+      onChange("");
+      return;
+    }
+    if (buscado === "0" || buscado === "1") {
+      onChange("");
+      return;
+    }
+    const o = options.find((x) => (x.cod ?? "").trim().toLowerCase() === buscado);
+    if (o) elegir(o);
+    else onChange("");
   }
 
-  function elegir(id: string) {
-    onChange(id);
-    setCodigo(options.find((o) => o.id === id)?.cod ?? "");
+  function escribirNombre(texto: string) {
+    setNombre(texto);
+    const buscado = texto.trim().toLowerCase();
+    const o = buscado ? options.find((x) => x.nombre.trim().toLowerCase() === buscado) : undefined;
+    if (o) elegir(o);
+    else {
+      onChange("");
+      if (!buscado) setCodigo("");
+    }
   }
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>{label}</Label>
+    <div className="space-y-2 sm:col-span-2">
+      <Label htmlFor={`${idBase}-nombre`}>{label}</Label>
+      <input type="hidden" name={name} value={value} />
+      {permiteManual ? (
+        <input type="hidden" name="exportador_manual" value={value ? "" : nombre} />
+      ) : null}
       <div className="flex gap-2">
         <Input
           aria-label={etiquetaCodigo}
-          placeholder="Cód."
+          placeholder="Código"
+          list={`${idBase}-cods`}
           value={codigo}
           onChange={(e) => escribirCodigo(e.target.value)}
-          className="w-24 shrink-0"
+          className="w-32 shrink-0"
+          autoComplete="off"
         />
-        <Select name={name} value={value || null} onValueChange={(x) => elegir(String(x ?? ""))}>
-          <SelectTrigger className="w-full min-w-0" id={name}>
-            <SelectValue placeholder="Seleccionar">
-              {(v: string) => options.find((o) => o.id === v)?.nombre ?? "Seleccionar"}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {options.map((opt) => (
-              <SelectItem key={opt.id} value={opt.id}>
-                {opt.cod ? `${opt.cod} · ${opt.nombre}` : opt.nombre}
-              </SelectItem>
+        <Input
+          id={`${idBase}-nombre`}
+          placeholder="Escribí para buscar por nombre"
+          list={`${idBase}-noms`}
+          value={nombre}
+          onChange={(e) => escribirNombre(e.target.value)}
+          autoComplete="off"
+        />
+        <datalist id={`${idBase}-cods`}>
+          {options
+            .filter((o) => o.cod)
+            .map((o) => (
+              <option key={o.id} value={o.cod ?? ""}>
+                {o.nombre}
+              </option>
             ))}
-          </SelectContent>
-        </Select>
+        </datalist>
+        <datalist id={`${idBase}-noms`}>
+          {options.map((o) => (
+            <option key={o.id} value={o.nombre}>
+              {o.cod ?? ""}
+            </option>
+          ))}
+        </datalist>
       </div>
+      {permiteManual && !value && nombre.trim() ? (
+        <p className="text-xs text-muted-foreground">
+          Este proveedor no está en la lista: se va a crear al guardar.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -352,7 +401,7 @@ export function OperacionDialog({
                     </SelectContent>
                   </Select>
                 </div>
-                <Campo name="orden" label="Carpeta Nº" defaultValue={v?.orden} />
+                <Campo name="orden" label={esEdicion ? "Carpeta Nº" : "Carpeta Nº (se asigna sola)"} defaultValue={v?.orden} />
                 <Campo name="fecha_orden" label="Fecha" type="date" defaultValue={v?.fecha_orden} />
                 <SelectConCodigo
                   name="cliente_id"
@@ -369,6 +418,7 @@ export function OperacionDialog({
                   options={exportadores}
                   value={exportadorId}
                   onChange={setExportadorId}
+                  permiteManual
                 />
                 <SelectField name="pais_origen_id" label="Origen" options={paises} defaultValue={v?.pais_origen_id} />
                 {impo ? (
@@ -429,10 +479,15 @@ export function OperacionDialog({
                 </div>
                 <Campo
                   name="factura"
-                  label={impo ? "Factura de importación" : "Factura de exportación"}
+                  label={impo ? "Factura Proveedor" : "Factura de exportación"}
                   defaultValue={v?.factura}
                 />
-                <Campo name="fecha_factura" label="Fecha de factura" type="date" defaultValue={v?.fecha_factura} />
+                <Campo
+                  name="fecha_factura"
+                  label={impo ? "Fecha Fact. Proveedor" : "Fecha de factura"}
+                  type="date"
+                  defaultValue={v?.fecha_factura}
+                />
                 <Campo name="facturas_exelsia" label="Facturas Exelsia" defaultValue={v?.facturas_exelsia} />
                 <Campo name="fecha_factura_exelsia" label="Fecha de factura Exelsia" type="date" defaultValue={v?.fecha_factura_exelsia} />
               </div>
@@ -443,11 +498,7 @@ export function OperacionDialog({
                 <Campo name="envio_terminal" label="Fiscal / Terminal" defaultValue={v?.envio_terminal} />
                 <Campo name="ncm" label="NCM (número o VARIAS)" defaultValue={v?.ncm} />
                 <Campo name="oficializacion_dua" label="Oficialización DJAI" defaultValue={v?.oficializacion_dua} />
-                <Campo
-                  name="numero_oficializacion"
-                  label={impo ? "N° de oficialización" : "N° de permiso de embarque"}
-                  defaultValue={v?.numero_oficializacion}
-                />
+                <Campo name="numero_oficializacion" label="Oficialización Aduana" defaultValue={v?.numero_oficializacion} />
                 <Campo name="fecha_oficializacion" label="Fecha de oficialización" type="date" defaultValue={v?.fecha_oficializacion} />
                 {impo ? (
                   <>
@@ -473,7 +524,7 @@ export function OperacionDialog({
                 <Campo name="anticipo_solicitado" label="Anticipo de gastos solicitado (ARS)" type="number" step="0.01" defaultValue={v?.anticipo_solicitado} />
                 <Campo name="fecha_anticipo" label="Fecha de anticipo (acreditación de gastos)" type="date" defaultValue={v?.fecha_anticipo} />
                 <Campo name="anticipo_depositado" label="Anticipo depositado (ARS)" type="number" step="0.01" defaultValue={v?.anticipo_depositado} />
-                <Campo name="pendiente" label="Pendiente / Refuerzo (ARS)" type="number" step="0.01" defaultValue={v?.pendiente} />
+                <Campo name="pendiente" label="Pendiente (ARS)" type="number" step="0.01" defaultValue={v?.pendiente} />
                 <Campo name="fecha_deposito_anticipo" label="Fecha de acreditación" type="date" defaultValue={v?.fecha_deposito_anticipo} />
                 <Campo name="mafia_solicitado" label="Importe SIM solicitado (ARS)" type="number" step="0.01" defaultValue={v?.mafia_solicitado} />
                 <Campo name="fecha_mafia_deposito" label="Fecha depósito SIM (acreditación de fondos de aduana)" type="date" defaultValue={v?.fecha_mafia_deposito} />

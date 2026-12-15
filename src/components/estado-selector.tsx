@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Mail, MailWarning } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -16,11 +15,9 @@ import { actualizarEstadoOperacion } from "@/app/(app)/operaciones/[id]/actions"
 export function EstadoSelector({
   operacionId,
   estadoActual,
-  cliente,
 }: {
   operacionId: string;
   estadoActual: EstadoOperacion;
-  cliente: string;
 }) {
   const [estado, setEstado] = useState(estadoActual);
   const [isPending, startTransition] = useTransition();
@@ -32,31 +29,8 @@ export function EstadoSelector({
 
     startTransition(async () => {
       try {
-        const { emailEnviado, destinatarios, modo, archivos } = await actualizarEstadoOperacion(
-          operacionId,
-          value
-        );
-
-        if (emailEnviado) {
-          toast.success(`Estado actualizado a "${ESTADOS[value].label}"`, {
-            description:
-              (destinatarios > 1
-                ? `Se envió el aviso a ${destinatarios} casillas de ${cliente}`
-                : `Se envió un email a ${cliente} avisando el cambio de estado`) +
-              (archivos > 0 ? ` con ${archivos} documento${archivos > 1 ? "s" : ""}.` : "."),
-            icon: <Mail className="h-4 w-4" />,
-          });
-        } else {
-          toast.success(`Estado actualizado a "${ESTADOS[value].label}"`, {
-            description:
-              destinatarios > 0
-                ? "No se pudo enviar el email (falta configurar Resend)."
-                : modo === "configurado"
-                  ? "Este cliente no tiene avisos activados para esta etapa."
-                  : "El cliente no tiene un email de contacto cargado.",
-            icon: <MailWarning className="h-4 w-4" />,
-          });
-        }
+        await actualizarEstadoOperacion(operacionId, value);
+        toast.success(`Estado actualizado a "${ESTADOS[value].label}"`);
       } catch (err) {
         setEstado(anterior);
         toast.error("No se pudo actualizar el estado", {

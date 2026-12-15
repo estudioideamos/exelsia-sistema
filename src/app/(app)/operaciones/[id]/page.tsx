@@ -103,8 +103,8 @@ export default async function OperacionDetailPage({
         ]
       : []),
     { label: "Base imponible", value: numeroFmt(operacion.base_imponible) },
-    { label: impo ? "Factura de importación" : "Factura de exportación", value: operacion.factura ?? "—" },
-    { label: "Fecha de factura", value: formatFecha(operacion.fecha_factura) },
+    { label: impo ? "Factura Proveedor" : "Factura de exportación", value: operacion.factura ?? "—" },
+    { label: impo ? "Fecha Fact. Proveedor" : "Fecha de factura", value: formatFecha(operacion.fecha_factura) },
     { label: "Facturas Exelsia", value: operacion.facturas_exelsia ?? "—" },
     { label: "Fecha de factura Exelsia", value: formatFecha(operacion.fecha_factura_exelsia) },
   ];
@@ -113,10 +113,7 @@ export default async function OperacionDetailPage({
     { label: "Fiscal / Terminal", value: operacion.envio_terminal ?? "—" },
     { label: "NCM", value: operacion.ncm ?? "—" },
     { label: "Oficialización DJAI", value: operacion.oficializacion_dua ?? "—" },
-    {
-      label: impo ? "N° de oficialización" : "N° de permiso de embarque",
-      value: operacion.numero_oficializacion ?? "—",
-    },
+    { label: "Oficialización Aduana", value: operacion.numero_oficializacion ?? "—" },
     { label: "Fecha de oficialización", value: formatFecha(operacion.fecha_oficializacion) },
     ...(impo
       ? [
@@ -135,7 +132,7 @@ export default async function OperacionDetailPage({
     { label: "Anticipo de gastos solicitado", value: ars(operacion.anticipo_solicitado) },
     { label: "Fecha de anticipo (acreditación de gastos)", value: formatFecha(operacion.fecha_anticipo) },
     { label: "Anticipo depositado", value: ars(operacion.anticipo_depositado) },
-    { label: "Pendiente / Refuerzo", value: ars(operacion.pendiente) },
+    { label: "Pendiente", value: ars(operacion.pendiente) },
     { label: "Fecha de acreditación", value: formatFecha(operacion.fecha_deposito_anticipo) },
     { label: "Importe SIM solicitado", value: ars(operacion.mafia_solicitado) },
     { label: "Fecha depósito SIM (acreditación de fondos de aduana)", value: formatFecha(operacion.fecha_mafia_deposito) },
@@ -249,7 +246,6 @@ export default async function OperacionDetailPage({
             <EstadoSelector
               operacionId={operacion.id}
               estadoActual={operacion.estado}
-              cliente={operacion.cliente?.nombre ?? "el cliente"}
             />
           </div>
         </div>

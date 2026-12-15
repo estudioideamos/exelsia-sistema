@@ -3,7 +3,6 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Info, Loader2, Plus, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -26,7 +25,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ESTADOS } from "@/lib/mock-data";
 import { EVENTOS, claveAdjuntoEvento, claveAvisoEvento } from "@/lib/eventos";
 import type { AlertaCliente, DestinatarioCliente } from "@/lib/data";
 import {
@@ -127,15 +125,15 @@ export function AlertasCliente({
         <div className="space-y-1 text-muted-foreground">
           {destinatarios.length === 0 ? (
             <p>
-              Este cliente todavía no tiene casillas propias: todos los avisos de cambio de etapa
+              Este cliente todavía no tiene casillas propias: todos los avisos de la carpeta
               se envían a su mail de contacto
               {emailContacto ? <strong className="text-foreground"> ({emailContacto})</strong> : null}.
-              Agregá casillas para elegir quién recibe cada etapa.
+              Agregá casillas para elegir quién recibe cada aviso.
             </p>
           ) : (
             <p>
-              Cada aviso se envía solo a las casillas tildadas para esa etapa. Si una etapa no
-              tiene ninguna tildada, ese cliente no recibe aviso al llegar a ella.
+              Cada aviso se envía solo a las casillas tildadas para ese evento. Si un evento no
+              tiene ninguna tildada, ese cliente no recibe ese aviso.
             </p>
           )}
         </div>
@@ -199,7 +197,45 @@ export function AlertasCliente({
                   <TableHead className="min-w-44">Evento</TableHead>
                   {destinatarios.map((d) => (
                     <TableHead key={d.id} className="min-w-48">
-                      <p className="truncate text-sm font-medium text-foreground">{d.email}</p>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-foreground">{d.email}</p>
+                          {d.etiqueta ? (
+                            <p className="truncate text-xs font-normal text-muted-foreground">
+                              {d.etiqueta}
+                            </p>
+                          ) : null}
+                        </div>
+                        <AlertDialog>
+                          <AlertDialogTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
+                                disabled={isPending}
+                                aria-label={`Eliminar la casilla ${d.email}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            }
+                          />
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>¿Eliminar esta casilla?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                {d.email} dejará de recibir avisos de este cliente.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => quitar(d.id)}>
+                                Eliminar
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </TableHead>
                   ))}
                 </TableRow>
@@ -244,83 +280,6 @@ export function AlertasCliente({
               </TableBody>
             </Table>
           </div>
-          <div className="pt-4">
-            <h3 className="text-sm font-semibold">Avisos por cambio de estado</h3>
-          </div>
-        </div>
-      ) : null}
-
-      {destinatarios.length > 0 ? (
-        <div className="overflow-x-auto rounded-lg border border-border/60">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="min-w-44">Etapa</TableHead>
-                {destinatarios.map((d) => (
-                  <TableHead key={d.id} className="min-w-48">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-foreground">{d.email}</p>
-                        {d.etiqueta ? (
-                          <p className="truncate text-xs font-normal text-muted-foreground">
-                            {d.etiqueta}
-                          </p>
-                        ) : null}
-                      </div>
-                      <AlertDialog>
-                        <AlertDialogTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
-                              disabled={isPending}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          }
-                        />
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>¿Eliminar esta casilla?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              {d.email} dejará de recibir avisos de este cliente.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => quitar(d.id)}>
-                              Eliminar
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {Object.entries(ESTADOS).map(([estado, { label, className }]) => (
-                <TableRow key={estado}>
-                  <TableCell>
-                    <Badge variant="outline" className={className}>
-                      {label}
-                    </Badge>
-                  </TableCell>
-                  {destinatarios.map((d) => (
-                    <TableCell key={d.id}>
-                      <Checkbox
-                        checked={activas.has(clave(estado, d.id))}
-                        onCheckedChange={(checked) => alternar(estado, d.id, checked === true)}
-                        aria-label={`${label} para ${d.email}`}
-                      />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
         </div>
       ) : null}
     </div>

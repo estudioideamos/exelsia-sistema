@@ -139,7 +139,8 @@ async function avisarEventos(
       operacion,
       actual.cliente_id as string,
       cliente.email_contacto,
-      eventos
+      eventos,
+      anterior
     );
     return { eventos: resultado.eventos.length, mails: resultado.mails };
   } catch (err) {
@@ -148,14 +149,60 @@ async function avisarEventos(
   }
 }
 
+// Numeración correlativa e independiente: I1, I2... para importación y E1, E2... para
+// exportación. Toma el mayor número ya usado con ese prefijo y suma uno.
+async function siguienteNumeroCarpeta(supabase: SupabaseClient, tipo: TipoOperacion) {
+  const prefijo = tipo === "exportacion" ? "E" : "I";
+  const patron = new RegExp(`^${prefijo}(\\d+)$`, "i");
+  let maximo = 0;
+  for (let desde = 0; ; desde += 1000) {
+    const { data } = await supabase
+      .from("operaciones")
+      .select("orden")
+      .ilike("orden", `${prefijo}%`)
+      .order("id")
+      .range(desde, desde + 999);
+    for (const fila of data ?? []) {
+      const m = patron.exec(String(fila.orden).trim());
+      if (m) maximo = Math.max(maximo, Number(m[1]));
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return `${prefijo}${maximo + 1}`;
+}
+
+// Si el proveedor no está en el catálogo (código 0 o 1) se carga a mano por nombre.
+async function resolverExportador(supabase: SupabaseClient, formData: FormData) {
+  const id = optionalId(formData, "exportador_id");
+  if (id) return id;
+  const manual = String(formData.get("exportador_manual") ?? "").trim();
+  if (!manual) return null;
+
+  const { data: existente } = await supabase
+    .from("exportadores")
+    .select("id")
+    .ilike("nombre", manual)
+    .limit(1)
+    .maybeSingle();
+  if (existente) return existente.id as string;
+
+  const { data: nuevo, error } = await supabase
+    .from("exportadores")
+    .insert({ nombre: manual })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return nuevo.id as string;
+}
+
 export async function crearOperacion(formData: FormData) {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("operaciones")
-    .insert(datosDeFormulario(formData))
-    .select("id")
-    .single();
+  const datos = datosDeFormulario(formData);
+  datos.exportador_id = await resolverExportador(supabase, formData);
+  if (!datos.orden.trim()) datos.orden = await siguienteNumeroCarpeta(supabase, datos.tipo);
+
+  const { data, error } = await supabase.from("operaciones").insert(datos).select("id").single();
 
   if (error) throw error;
 
@@ -171,7 +218,11 @@ export async function actualizarOperacion(id: string, formData: FormData) {
 
   const { data: anterior } = await supabase.from("operaciones").select("*").eq("id", id).maybeSingle();
 
-  const { error } = await supabase.from("operaciones").update(datosDeFormulario(formData)).eq("id", id);
+  const datos = datosDeFormulario(formData);
+  datos.exportador_id = await resolverExportador(supabase, formData);
+  if (!datos.orden.trim() && anterior) datos.orden = anterior.orden;
+
+  const { error } = await supabase.from("operaciones").update(datos).eq("id", id);
   if (error) throw error;
 
   const avisos = anterior ? await avisarEventos(supabase, id, anterior) : { eventos: 0, mails: 0 };

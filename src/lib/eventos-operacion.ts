@@ -110,6 +110,18 @@ async function resolverDestinatariosEvento(
   return { conAdjunto, sinAdjunto };
 }
 
+// Números de factura que se agregaron o cambiaron respecto de lo que había antes.
+export function facturasModificadas(antes: unknown, despues: unknown) {
+  const partir = (v: unknown) =>
+    String(v ?? "")
+      .split(/[,;/\s]+/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+  const previas = new Set(partir(antes));
+  const nuevas = partir(despues).filter((f) => !previas.has(f));
+  return nuevas.length > 0 ? nuevas.join(", ") : String(despues ?? "");
+}
+
 export type ResultadoEventos = { eventos: EventoKey[]; mails: number };
 
 // Envía los avisos de los eventos detectados. Un fallo de mail nunca debe impedir que se
@@ -119,11 +131,13 @@ export async function enviarEventos(
   operacion: OperacionAviso,
   clienteId: string,
   emailContacto: string | null,
-  eventos: EventoKey[]
+  eventos: EventoKey[],
+  anterior: Fila | null = null
 ): Promise<ResultadoEventos> {
   let mails = 0;
 
   for (const evento of eventos) {
+    const enviadosAntes = mails;
     try {
       const config = EVENTOS.find((e) => e.key === evento);
       if (!config || (config.soloTipo && config.soloTipo !== operacion.tipo)) continue;
@@ -135,19 +149,42 @@ export async function enviarEventos(
         emailContacto
       );
 
+      // Facturación: si ya se había avisado antes, el mail trae solo lo nuevo (los
+      // números modificados y los documentos subidos desde el último aviso).
+      let operacionMail = operacion;
+      let desde: string | null = null;
+      if (evento === "facturacion" && anterior && norm(anterior.facturas_exelsia) !== null) {
+        operacionMail = {
+          ...operacion,
+          facturas_exelsia: facturasModificadas(anterior.facturas_exelsia, operacion.facturas_exelsia),
+        };
+        const { data: ultimo } = await supabase
+          .from("avisos_enviados")
+          .select("enviado_at")
+          .eq("operacion_id", operacion.id)
+          .eq("evento", evento)
+          .order("enviado_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        desde = (ultimo?.enviado_at as string | undefined) ?? null;
+      }
+
       const archivos =
         conAdjunto.length > 0 && config.tipos.length > 0
-          ? await archivosParaTipos(supabase, operacion.id, config.tipos)
+          ? await archivosParaTipos(supabase, operacion.id, config.tipos, desde)
           : [];
 
       // Quien tiene "Adjunto" pero no hay documentos cargados recibe igual el aviso, sin ellos.
       const sinDocumentos = archivos.length === 0 ? [...conAdjunto, ...sinAdjunto] : sinAdjunto;
 
       if (archivos.length > 0 && conAdjunto.length > 0) {
-        if (await enviarAvisoEvento({ evento, operacion, email: conAdjunto, archivos })) mails++;
+        if (await enviarAvisoEvento({ evento, operacion: operacionMail, email: conAdjunto, archivos })) mails++;
       }
       if (sinDocumentos.length > 0) {
-        if (await enviarAvisoEvento({ evento, operacion, email: sinDocumentos, archivos: [] })) mails++;
+        if (await enviarAvisoEvento({ evento, operacion: operacionMail, email: sinDocumentos, archivos: [] })) mails++;
+      }
+      if (mails > enviadosAntes) {
+        await supabase.from("avisos_enviados").insert({ operacion_id: operacion.id, evento });
       }
     } catch (err) {
       console.error(`No se pudo procesar el aviso "${evento}":`, err);

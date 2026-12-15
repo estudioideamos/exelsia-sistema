@@ -32,7 +32,7 @@ export const EVENTOS: EventoConfig[] = [
     key: "creacion",
     label: "Apertura de carpeta",
     descripcion: "Al crear la carpeta. Se envía una sola vez.",
-    tipos: ["Carátula"],
+    tipos: ["Apertura de carpeta"],
   },
   {
     key: "fecha_transporte",
@@ -49,8 +49,8 @@ export const EVENTOS: EventoConfig[] = [
   {
     key: "oficializacion",
     label: "Oficialización",
-    descripcion: "Al cargar el N° de oficialización o permiso de embarque.",
-    tipos: ["Despacho PDF", "Despacho Digitalizado", "Despacho XML", "Permiso de embarque"],
+    descripcion: "Al cargar la Oficialización Aduana (despacho o permiso de embarque).",
+    tipos: ["Oficialización", "Despacho PDF", "Despacho Digitalizado", "Despacho XML"],
   },
   {
     key: "entrega",
@@ -62,8 +62,8 @@ export const EVENTOS: EventoConfig[] = [
   {
     key: "facturacion",
     label: "Cierre y factura",
-    descripcion: "Al cargar o cambiar las facturas de Exelsia.",
-    tipos: ["Factura Exelsia", "Legajo"],
+    descripcion: "Al cargar o cambiar las facturas de Exelsia; solo informa lo modificado.",
+    tipos: ["Cierre de carpeta", "Facturas Exelsia", "Comprobantes"],
   },
 ];
 
