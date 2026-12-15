@@ -28,7 +28,7 @@ import {
 import { crearOperacion, actualizarOperacion } from "@/app/(app)/operaciones/actions";
 import { TIPOS_OPERACION, type TipoOperacion } from "@/lib/eventos";
 
-type Opcion = { id: string; nombre: string };
+type Opcion = { id: string; nombre: string; cod?: string | null };
 
 type OperacionValores = {
   tipo?: TipoOperacion;
@@ -173,6 +173,68 @@ function ImporteInput({
   );
 }
 
+// Selector que además se puede completar escribiendo el código. Los códigos 0 y 1 no
+// buscan nada: sirven para dejar el dato en blanco y elegirlo a mano.
+function SelectConCodigo({
+  name,
+  label,
+  etiquetaCodigo,
+  options,
+  value,
+  onChange,
+}: {
+  name: string;
+  label: string;
+  etiquetaCodigo: string;
+  options: Opcion[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [codigo, setCodigo] = useState(options.find((o) => o.id === value)?.cod ?? "");
+
+  function escribirCodigo(texto: string) {
+    setCodigo(texto);
+    const buscado = texto.trim().toLowerCase();
+    if (!buscado || buscado === "0" || buscado === "1") return;
+    const encontrado = options.find((o) => (o.cod ?? "").trim().toLowerCase() === buscado);
+    if (encontrado) onChange(encontrado.id);
+  }
+
+  function elegir(id: string) {
+    onChange(id);
+    setCodigo(options.find((o) => o.id === id)?.cod ?? "");
+  }
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={name}>{label}</Label>
+      <div className="flex gap-2">
+        <Input
+          aria-label={etiquetaCodigo}
+          placeholder="Cód."
+          value={codigo}
+          onChange={(e) => escribirCodigo(e.target.value)}
+          className="w-24 shrink-0"
+        />
+        <Select name={name} value={value || null} onValueChange={(x) => elegir(String(x ?? ""))}>
+          <SelectTrigger className="w-full min-w-0" id={name}>
+            <SelectValue placeholder="Seleccionar">
+              {(v: string) => options.find((o) => o.id === v)?.nombre ?? "Seleccionar"}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((opt) => (
+              <SelectItem key={opt.id} value={opt.id}>
+                {opt.cod ? `${opt.cod} · ${opt.nombre}` : opt.nombre}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
+}
+
 const num = (valor: string) => (valor.trim() === "" ? 0 : Number(valor) || 0);
 
 export function OperacionDialog({
@@ -203,6 +265,8 @@ export function OperacionDialog({
   const v = valoresIniciales;
 
   const [tipo, setTipo] = useState<TipoOperacion>(v?.tipo ?? "importacion");
+  const [clienteId, setClienteId] = useState(v?.cliente_id ?? "");
+  const [exportadorId, setExportadorId] = useState(v?.exportador_id ?? "");
   const impo = tipo === "importacion";
 
   // Importes que componen la base imponible: se calcula sola (acepta ajuste negativo).
@@ -290,12 +354,21 @@ export function OperacionDialog({
                 </div>
                 <Campo name="orden" label="Carpeta Nº" defaultValue={v?.orden} />
                 <Campo name="fecha_orden" label="Fecha" type="date" defaultValue={v?.fecha_orden} />
-                <SelectField name="cliente_id" label="Cliente" options={clientes} defaultValue={v?.cliente_id} />
-                <SelectField
+                <SelectConCodigo
+                  name="cliente_id"
+                  label="Cliente"
+                  etiquetaCodigo="Código de cliente"
+                  options={clientes}
+                  value={clienteId}
+                  onChange={setClienteId}
+                />
+                <SelectConCodigo
                   name="exportador_id"
-                  label={impo ? "Exportador / Proveedor" : "Importador / Proveedor"}
+                  label={impo ? "Exportador / Proveedor" : "Importador / Destinatario"}
+                  etiquetaCodigo="Código de proveedor"
                   options={exportadores}
-                  defaultValue={v?.exportador_id}
+                  value={exportadorId}
+                  onChange={setExportadorId}
                 />
                 <SelectField name="pais_origen_id" label="Origen" options={paises} defaultValue={v?.pais_origen_id} />
                 {impo ? (
@@ -398,14 +471,14 @@ export function OperacionDialog({
             <TabsContent value="anticipos" className="max-h-[55vh] overflow-y-auto pr-1">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Campo name="anticipo_solicitado" label="Anticipo de gastos solicitado (ARS)" type="number" step="0.01" defaultValue={v?.anticipo_solicitado} />
-                <Campo name="fecha_anticipo" label="Fecha de anticipo" type="date" defaultValue={v?.fecha_anticipo} />
+                <Campo name="fecha_anticipo" label="Fecha de anticipo (acreditación de gastos)" type="date" defaultValue={v?.fecha_anticipo} />
                 <Campo name="anticipo_depositado" label="Anticipo depositado (ARS)" type="number" step="0.01" defaultValue={v?.anticipo_depositado} />
                 <Campo name="pendiente" label="Pendiente / Refuerzo (ARS)" type="number" step="0.01" defaultValue={v?.pendiente} />
-                <Campo name="fecha_deposito_anticipo" label="Fecha de acreditación de gastos" type="date" defaultValue={v?.fecha_deposito_anticipo} />
+                <Campo name="fecha_deposito_anticipo" label="Fecha de acreditación" type="date" defaultValue={v?.fecha_deposito_anticipo} />
                 <Campo name="mafia_solicitado" label="Importe SIM solicitado (ARS)" type="number" step="0.01" defaultValue={v?.mafia_solicitado} />
-                <Campo name="fecha_mafia_deposito" label="Fecha depósito SIM" type="date" defaultValue={v?.fecha_mafia_deposito} />
+                <Campo name="fecha_mafia_deposito" label="Fecha depósito SIM (acreditación de fondos de aduana)" type="date" defaultValue={v?.fecha_mafia_deposito} />
                 <Campo name="mafia_depositado" label="SIM depositado (ARS)" type="number" step="0.01" defaultValue={v?.mafia_depositado} />
-                <Campo name="fecha_deposito_mafia" label="Fecha de acreditación de fondos de aduana (SIM)" type="date" defaultValue={v?.fecha_deposito_mafia} />
+                <Campo name="fecha_deposito_mafia" label="Fecha de acreditación SIM" type="date" defaultValue={v?.fecha_deposito_mafia} />
                 <div className="space-y-2 sm:col-span-2">
                   <Label htmlFor="comentarios">Observaciones</Label>
                   <Textarea id="comentarios" name="comentarios" defaultValue={v?.comentarios ?? undefined} className="min-h-16" />

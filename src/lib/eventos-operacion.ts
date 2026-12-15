@@ -37,9 +37,9 @@ export function detectarEventos(antes: Fila | null, despues: Fila): EventoKey[] 
 
   const camposAnticipos = [
     "anticipo_solicitado",
-    "fecha_deposito_anticipo",
+    "fecha_anticipo",
     "mafia_solicitado",
-    "fecha_deposito_mafia",
+    "fecha_mafia_deposito",
   ];
   if (
     cargado(despues, "anticipo_solicitado") &&

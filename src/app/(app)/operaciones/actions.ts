@@ -129,9 +129,9 @@ async function avisarEventos(
       fecha_entrega: actual.fecha_entrega,
       facturas_exelsia: actual.facturas_exelsia,
       anticipo_solicitado: actual.anticipo_solicitado,
-      fecha_deposito_anticipo: actual.fecha_deposito_anticipo,
+      fecha_anticipo: actual.fecha_anticipo,
       mafia_solicitado: actual.mafia_solicitado,
-      fecha_deposito_mafia: actual.fecha_deposito_mafia,
+      fecha_mafia_deposito: actual.fecha_mafia_deposito,
     };
 
     const resultado = await enviarEventos(

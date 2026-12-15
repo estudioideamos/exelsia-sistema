@@ -24,9 +24,9 @@ export type OperacionAviso = {
   fecha_entrega: string | null;
   facturas_exelsia: string | null;
   anticipo_solicitado: number | null;
-  fecha_deposito_anticipo: string | null;
+  fecha_anticipo: string | null;
   mafia_solicitado: number | null;
-  fecha_deposito_mafia: string | null;
+  fecha_mafia_deposito: string | null;
 };
 
 function esc(texto: unknown) {
@@ -92,9 +92,9 @@ export function armarAviso(
           `<p>Se ha generado una nueva carpeta a su nombre con el siguiente detalle:</p>${tabla([
             ["Interno Exelsia", op.orden],
             ["OC cliente", pend(op.orden_compra)],
-            [impo ? "Exportador / Proveedor" : "Importador / Proveedor", pend(op.contraparte)],
+            [impo ? "Exportador / Proveedor" : "Importador / Destinatario", pend(op.contraparte)],
             ["Factura", pend(op.factura)],
-            ["BL", pend(op.awb_bl)],
+            ["Documento de transporte", pend(op.awb_bl)],
             [impo ? "Fecha de arribo" : "Fecha de salida", fecha(impo ? op.fecha_arribo : op.fecha_salida)],
             ["Forwarder", pend(op.forwarder)],
             ["Descripción", pend(op.descripcion)],
@@ -111,7 +111,9 @@ export function armarAviso(
         asunto: `Carpeta ${op.orden}: nueva fecha de ${que}`,
         html: marco(
           op,
-          `<p>La ${id} ha actualizado su fecha de ${que} a <strong>${esc(valor)}</strong>.</p>`,
+          impo
+            ? `<p>La operación n° <strong>${esc(op.orden)}</strong> con orden de compra <strong>${esc(pend(op.orden_compra))}</strong> ha actualizado su fecha de arribo a <strong>${esc(valor)}</strong>.</p>`
+            : `<p>La carpeta <strong>${esc(op.orden)}</strong> con orden de compra <strong>${esc(pend(op.orden_compra))}</strong> ha actualizado su fecha de salida a <strong>${esc(valor)}</strong>.</p>`,
           archivos
         ),
       };
@@ -124,9 +126,9 @@ export function armarAviso(
           op,
           `<p>Para la ${id} será necesaria la acreditación de los siguientes fondos:</p>${tabla([
             ["Anticipo de gastos", ars(op.anticipo_solicitado)],
-            ["Fecha de acreditación de gastos", fecha(op.fecha_deposito_anticipo)],
+            ["Fecha de acreditación de gastos", fecha(op.fecha_anticipo)],
             ["Fondos de aduana", ars(op.mafia_solicitado)],
-            ["Fecha de acreditación de fondos de aduana", fecha(op.fecha_deposito_mafia)],
+            ["Fecha de acreditación de fondos de aduana", fecha(op.fecha_mafia_deposito)],
           ])}`,
           archivos
         ),
@@ -161,7 +163,16 @@ export function armarAviso(
         asunto: `Carpeta ${op.orden}: facturas disponibles`,
         html: marco(
           op,
-          `<p>Para la ${id} hay facturas disponibles: <strong>${esc(pend(op.facturas_exelsia))}</strong>.</p>`,
+          `<p>Para la ${esc(
+            [
+              `carpeta ${op.orden}`,
+              op.orden_compra ? `OC ${op.orden_compra}` : null,
+              op.awb_bl ? `doc. de transporte ${op.awb_bl}` : null,
+              op.numero_oficializacion ? `${impo ? "despacho" : "permiso de embarque"} ${op.numero_oficializacion}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          )} hay facturas disponibles: <strong>${esc(pend(op.facturas_exelsia))}</strong>.</p>`,
           archivos
         ),
       };

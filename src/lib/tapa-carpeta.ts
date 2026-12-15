@@ -56,7 +56,7 @@ export function imprimirTapaCarpeta(d: DatosTapa, ventanaAbierta?: Window | null
   <table>
     ${fila("Cliente", d.cliente)}
     ${fila("Orden de compra", d.ordenCompra)}
-    ${fila(impo ? "Exportador / Proveedor" : "Importador / Proveedor", d.contraparte)}
+    ${fila(impo ? "Exportador / Proveedor" : "Importador / Destinatario", d.contraparte)}
     ${fila("Doc. de transporte", d.docTransporte)}
     ${fila(impo ? "ETA" : "ETD", d.fechaTransporte ? formatFecha(d.fechaTransporte) : "")}
     ${fila("Forwarder", d.forwarder)}

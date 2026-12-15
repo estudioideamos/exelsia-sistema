@@ -33,8 +33,8 @@ export default async function OperacionesPage({
   const [pagina, clientesRes, exportadoresRes, paisesRes, viasRes, incotermsRes, divisasRes] =
     await Promise.all([
       getOperacionesPagina(pageSolicitada, size, orden, clienteId),
-      supabase.from("clientes").select("id, nombre").order("nombre"),
-      supabase.from("exportadores").select("id, nombre").order("nombre"),
+      supabase.from("clientes").select("id, nombre, cod_import").order("nombre"),
+      supabase.from("exportadores").select("id, nombre, cod").order("nombre"),
       supabase.from("paises").select("id, nombre").order("nombre"),
       supabase.from("vias").select("id, nombre").order("nombre"),
       supabase.from("incoterms").select("id, nombre").order("nombre"),
@@ -83,8 +83,8 @@ export default async function OperacionesPage({
                     Nueva operación
                   </Button>
                 }
-                clientes={clientesRes.data ?? []}
-                exportadores={exportadoresRes.data ?? []}
+                clientes={(clientesRes.data ?? []).map((c) => ({ id: c.id, nombre: c.nombre, cod: c.cod_import }))}
+                exportadores={(exportadoresRes.data ?? []).map((e) => ({ id: e.id, nombre: e.nombre, cod: e.cod }))}
                 paises={paisesRes.data ?? []}
                 vias={viasRes.data ?? []}
                 incoterms={incotermsRes.data ?? []}

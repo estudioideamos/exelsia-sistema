@@ -50,8 +50,8 @@ export default async function OperacionDetailPage({
       getArchivosOperacion(id),
       getHistorialOperacion(id),
       getMensajesOperacion(id),
-      supabase.from("clientes").select("id, nombre").order("nombre"),
-      supabase.from("exportadores").select("id, nombre").order("nombre"),
+      supabase.from("clientes").select("id, nombre, cod_import").order("nombre"),
+      supabase.from("exportadores").select("id, nombre, cod").order("nombre"),
       supabase.from("paises").select("id, nombre").order("nombre"),
       supabase.from("vias").select("id, nombre").order("nombre"),
       supabase.from("incoterms").select("id, nombre").order("nombre"),
@@ -68,7 +68,7 @@ export default async function OperacionDetailPage({
   const camposGeneral = [
     { label: "Cliente", value: operacion.cliente?.nombre ?? "—" },
     { label: "Fecha", value: formatFecha(operacion.fecha_orden) },
-    { label: impo ? "Exportador / Proveedor" : "Importador / Proveedor", value: operacion.exportador?.nombre ?? "—" },
+    { label: impo ? "Exportador / Proveedor" : "Importador / Destinatario", value: operacion.exportador?.nombre ?? "—" },
     { label: "Origen", value: operacion.pais_origen?.nombre ?? "—" },
     impo
       ? { label: "Procedencia", value: operacion.procedencia ?? "—" }
@@ -133,14 +133,14 @@ export default async function OperacionDetailPage({
 
   const camposAnticipos = [
     { label: "Anticipo de gastos solicitado", value: ars(operacion.anticipo_solicitado) },
-    { label: "Fecha de anticipo", value: formatFecha(operacion.fecha_anticipo) },
+    { label: "Fecha de anticipo (acreditación de gastos)", value: formatFecha(operacion.fecha_anticipo) },
     { label: "Anticipo depositado", value: ars(operacion.anticipo_depositado) },
     { label: "Pendiente / Refuerzo", value: ars(operacion.pendiente) },
-    { label: "Fecha de acreditación de gastos", value: formatFecha(operacion.fecha_deposito_anticipo) },
+    { label: "Fecha de acreditación", value: formatFecha(operacion.fecha_deposito_anticipo) },
     { label: "Importe SIM solicitado", value: ars(operacion.mafia_solicitado) },
-    { label: "Fecha depósito SIM", value: formatFecha(operacion.fecha_mafia_deposito) },
+    { label: "Fecha depósito SIM (acreditación de fondos de aduana)", value: formatFecha(operacion.fecha_mafia_deposito) },
     { label: "SIM depositado", value: ars(operacion.mafia_depositado) },
-    { label: "Fecha de acreditación de fondos de aduana (SIM)", value: formatFecha(operacion.fecha_deposito_mafia) },
+    { label: "Fecha de acreditación SIM", value: formatFecha(operacion.fecha_deposito_mafia) },
   ];
 
   return (
@@ -183,8 +183,8 @@ export default async function OperacionDetailPage({
                   Editar
                 </Button>
               }
-              clientes={clientesRes.data ?? []}
-              exportadores={exportadoresRes.data ?? []}
+              clientes={(clientesRes.data ?? []).map((c) => ({ id: c.id, nombre: c.nombre, cod: c.cod_import }))}
+              exportadores={(exportadoresRes.data ?? []).map((e) => ({ id: e.id, nombre: e.nombre, cod: e.cod }))}
               paises={paisesRes.data ?? []}
               vias={viasRes.data ?? []}
               incoterms={incotermsRes.data ?? []}
