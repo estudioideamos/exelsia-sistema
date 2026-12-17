@@ -211,8 +211,9 @@ export default function ManualPage() {
               </ul>
 
               <Punto titulo="Importar desde Excel">
-                El botón &ldquo;Importar&rdquo; acepta un archivo .xlsx/.csv con columnas Orden, Cliente,
-                Exportador, Origen, Vía, AWB/BL, Arribo, FOB y Estado. Si la orden ya existe la
+                El botón &ldquo;Importar&rdquo; acepta un archivo .xlsx/.csv con columnas Orden, Tipo
+                (Importación o Exportación), Cliente, Exportador, Origen, Vía, AWB/BL, Arribo,
+                Salida, FOB y Estado. Si la orden ya existe la
                 actualiza; si no, la crea (resolviendo cliente y exportador por nombre). Al final
                 te muestra un resumen de filas creadas, actualizadas y con error.
               </Punto>

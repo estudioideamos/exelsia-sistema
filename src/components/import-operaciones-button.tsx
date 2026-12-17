@@ -8,12 +8,14 @@ import { importarOperaciones } from "@/app/(app)/operaciones/actions";
 
 const COLUMNAS = [
   { label: "Orden", key: "orden" },
+  { label: "Tipo", key: "tipo" },
   { label: "Cliente", key: "cliente" },
   { label: "Exportador", key: "exportador" },
   { label: "Origen", key: "origen" },
   { label: "Vía", key: "via" },
   { label: "AWB/BL", key: "awb_bl" },
   { label: "Arribo", key: "fecha_arribo" },
+  { label: "Salida", key: "fecha_salida" },
   { label: "FOB", key: "fob" },
   { label: "Estado", key: "estado" },
 ];

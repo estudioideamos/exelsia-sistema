@@ -236,6 +236,8 @@ export async function actualizarOperacion(id: string, formData: FormData) {
 
 export type FilaImportOperacion = {
   orden: string;
+  tipo?: string;
+  fecha_salida?: string;
   cliente?: string;
   exportador?: string;
   origen?: string;
@@ -312,8 +314,19 @@ export async function importarOperaciones(filas: Record<string, string>[]) {
       : "en_curso";
     const fob = fila.fob ? Number(String(fila.fob).replace(/[^0-9.-]/g, "")) : null;
 
+    // "Exportación" o "E" = exportación; "Importación" o "I" = importación. Si la columna
+    // viene vacía, una carpeta existente conserva su tipo y una nueva es de importación.
+    const tipoTexto = (fila.tipo ?? "").trim().toLowerCase();
+    const tipo: TipoOperacion | undefined = tipoTexto
+      ? tipoTexto.startsWith("e")
+        ? "exportacion"
+        : "importacion"
+      : undefined;
+
     const registro = {
       orden,
+      ...(tipo ? { tipo } : {}),
+      ...(fila.fecha_salida?.trim() ? { fecha_salida: fila.fecha_salida.trim() } : {}),
       exportador_id: exportadorId,
       pais_origen_id: paisOrigenId,
       via_id: viaId,
