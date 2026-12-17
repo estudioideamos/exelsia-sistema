@@ -62,7 +62,7 @@ export function MobileNav({
     .toUpperCase();
 
   async function cerrarSesion() {
-    await createClient().auth.signOut();
+    await createClient().auth.signOut({ scope: "local" });
     router.push("/login");
     router.refresh();
   }

@@ -117,7 +117,7 @@ export function LoginForm({ pedirCodigo = false }: { pedirCodigo?: boolean }) {
               type="button"
               className="w-full text-xs text-muted-foreground hover:underline"
               onClick={async () => {
-                await createClient().auth.signOut();
+                await createClient().auth.signOut({ scope: "local" });
                 setPasoCodigo(false);
                 router.replace("/login");
                 router.refresh();
